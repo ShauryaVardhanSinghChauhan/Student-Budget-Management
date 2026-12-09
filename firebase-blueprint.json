@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "Budget": {
+      "title": "Budget",
+      "description": "Monthly student budget allowance stored in integer paise.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "month": {
+          "type": "string",
+          "description": "Budget month in YYYY-MM format.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "allowancePaise": {
+          "type": "integer",
+          "description": "Monthly allowance in integer paise (> 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["userId", "month", "allowancePaise", "createdAt"]
+    },
+    "Envelope": {
+      "title": "Envelope",
+      "description": "Category spending limit within a monthly budget.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "budgetId": {
+          "type": "string",
+          "description": "Parent budget document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Envelope category name.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "limitPaise": {
+          "type": "integer",
+          "description": "Envelope limit in integer paise (> 0)."
+        }
+      },
+      "required": ["userId", "budgetId", "category", "limitPaise"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Individual student expense inside an envelope.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "envelopeId": {
+          "type": "string",
+          "description": "Parent envelope document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amountPaise": {
+          "type": "integer",
+          "description": "Expense amount in integer paise (> 0)."
+        },
+        "date": {
+          "type": "string",
+          "description": "Expense date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional expense note.",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["userId", "envelopeId", "amountPaise", "date", "createdAt"]
+    },
+    "RolloverPreview": {
+      "title": "RolloverPreview",
+      "description": "Computed leftover funds carried forward preview.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "budgetId": {
+          "type": "string",
+          "description": "Source budget document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amountPaise": {
+          "type": "integer",
+          "description": "Remaining balance in integer paise (>= 0)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["userId", "budgetId", "amountPaise", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/Budget" },
+      "description": "User-owned monthly allowance budgets."
+    },
+    "/envelopes/{envelopeId}": {
+      "schema": { "$ref": "#/entities/Envelope" },
+      "description": "User-owned spending envelopes linked to a budget."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "User-owned spending entries linked to an envelope."
+    },
+    "/rollover_previews/{budgetId}": {
+      "schema": { "$ref": "#/entities/RolloverPreview" },
+      "description": "Computed rollover balance preview per budget."
+    }
+  }
+}

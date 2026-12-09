@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidBudget(data) {
+      return data.keys().hasAll(['userId', 'month', 'allowancePaise', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'month', 'allowancePaise', 'createdAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.month is string
+        && data.month.size() == 7
+        && data.month.matches('^\\d{4}-(0[1-9]|1[0-2])$')
+        && data.allowancePaise is int
+        && data.allowancePaise > 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEnvelope(data) {
+      return data.keys().hasAll(['userId', 'budgetId', 'category', 'limitPaise'])
+        && data.keys().hasOnly(['userId', 'budgetId', 'category', 'limitPaise'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.budgetId is string
+        && isValidId(data.budgetId)
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 64
+        && data.limitPaise is int
+        && data.limitPaise > 0;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['userId', 'envelopeId', 'amountPaise', 'date', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'envelopeId', 'amountPaise', 'date', 'note', 'createdAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.envelopeId is string
+        && isValidId(data.envelopeId)
+        && data.amountPaise is int
+        && data.amountPaise > 0
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && (!('note' in data) || (data.note is string && data.note.size() <= 160))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRolloverPreview(data) {
+      return data.keys().hasAll(['userId', 'budgetId', 'amountPaise', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'budgetId', 'amountPaise', 'updatedAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.budgetId is string
+        && isValidId(data.budgetId)
+        && data.amountPaise is int
+        && data.amountPaise >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    match /budgets/{budgetId} {
+      allow get: if isSignedIn() && isValidId(budgetId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(budgetId)
+        && isValidBudget(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(budgetId)
+        && isValidBudget(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['allowancePaise']);
+      allow delete: if isSignedIn() && isValidId(budgetId) && existing().userId == request.auth.uid;
+    }
+
+    match /envelopes/{envelopeId} {
+      allow get: if isSignedIn() && isValidId(envelopeId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(envelopeId)
+        && isValidEnvelope(incoming())
+        && exists(/databases/$(database)/documents/budgets/$(incoming().budgetId))
+        && get(/databases/$(database)/documents/budgets/$(incoming().budgetId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(envelopeId)
+        && isValidEnvelope(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().budgetId == existing().budgetId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'limitPaise']);
+      allow delete: if isSignedIn() && isValidId(envelopeId) && existing().userId == request.auth.uid;
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isSignedIn() && isValidId(expenseId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/envelopes/$(incoming().envelopeId))
+        && get(/databases/$(database)/documents/envelopes/$(incoming().envelopeId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().envelopeId == existing().envelopeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['amountPaise', 'date', 'note']);
+      allow delete: if isSignedIn() && isValidId(expenseId) && existing().userId == request.auth.uid;
+    }
+
+    match /rollover_previews/{budgetId} {
+      allow get: if isSignedIn() && isValidId(budgetId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(budgetId)
+        && isValidRolloverPreview(incoming())
+        && incoming().budgetId == budgetId
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/budgets/$(budgetId))
+        && get(/databases/$(database)/documents/budgets/$(budgetId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(budgetId)
+        && isValidRolloverPreview(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().budgetId == existing().budgetId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['amountPaise', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(budgetId) && existing().userId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Student Budget Manager",
+  "description": "Split your monthly allowance into simple spending envelopes, log hostel and campus expenses, track progress, and preview next month's rollover.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
