@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   BudgetAlert,
@@ -14,9 +15,9 @@ import type {
   ExpenseWithEnvelope,
   RolloverPreviewData,
   RolloverPreviewRecord,
-} from '../src/types/budget';
-import { formatINR } from '../src/lib/money';
-import { hashPassword, verifyPassword, type AuthUser } from './auth';
+} from '../src/types/budget.ts';
+import { formatINR } from '../src/lib/money.ts';
+import { hashPassword, verifyPassword, type AuthUser } from './auth.ts';
 
 export class StoreError extends Error {
   statusCode: number;
@@ -163,8 +164,20 @@ export class BudgetStore {
 
   private flush(): void {
     if (!this.persistPath) return;
-    fs.mkdirSync(path.dirname(this.persistPath), { recursive: true });
-    fs.writeFileSync(this.persistPath, JSON.stringify(this.data, null, 2), 'utf8');
+    const serialized = JSON.stringify(this.data, null, 2);
+    try {
+      fs.mkdirSync(path.dirname(this.persistPath), { recursive: true });
+      fs.writeFileSync(this.persistPath, serialized, 'utf8');
+    } catch {
+      const tmpPath = path.join(os.tmpdir(), 'student-budget-manager', 'budget-db.json');
+      try {
+        fs.mkdirSync(path.dirname(tmpPath), { recursive: true });
+        fs.writeFileSync(tmpPath, serialized, 'utf8');
+        this.persistPath = tmpPath;
+      } catch {
+        this.persistPath = null;
+      }
+    }
   }
 
   /**

@@ -6,16 +6,16 @@ import {
   setSessionCookie,
   signSessionToken,
   type AuthRequest,
-} from './auth';
-import { BudgetStore, defaultStore, StoreError } from './store';
-import { generateBudgetSplitSuggestion } from './aiProvider';
-import { verifyGoogleFirebaseIdToken } from './firebaseAdmin';
+} from './auth.ts';
+import { BudgetStore, defaultStore, StoreError } from './store.ts';
+import { generateBudgetSplitSuggestion } from './aiProvider.ts';
+import { verifyGoogleFirebaseIdToken } from './firebaseAdmin.ts';
 import {
   createExpenseSchema,
   monthSchema,
   saveBudgetSchema,
   suggestSplitSchema,
-} from '../src/lib/validation';
+} from '../src/lib/validation.ts';
 
 const loginBodySchema = z.object({
   email: z.string().email('Please enter a valid student email address.'),
@@ -36,6 +36,10 @@ const googleLoginBodySchema = z.object({
 export function createApiApp(store: BudgetStore = defaultStore) {
   const app = express();
   app.use(express.json({ limit: '256kb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
 
   // --- Auth Endpoints ---
 

@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai';
-import type { SuggestedEnvelope, SuggestedSplitData } from '../src/types/budget';
-import { saveBudgetSchema } from '../src/lib/validation';
+import type { SuggestedEnvelope, SuggestedSplitData } from '../src/types/budget.ts';
+import { saveBudgetSchema } from '../src/lib/validation.ts';
 
 export interface SplitSuggestionOutput extends SuggestedSplitData {
   source: 'api' | 'mock';

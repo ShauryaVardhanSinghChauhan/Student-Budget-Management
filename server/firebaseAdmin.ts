@@ -1,14 +1,29 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
-import firebaseConfig from '../firebase-applet-config.json';
+
+function resolveProjectId(): string | undefined {
+  if (process.env.FIREBASE_PROJECT_ID) return process.env.FIREBASE_PROJECT_ID;
+  if (process.env.GOOGLE_CLOUD_PROJECT) return process.env.GOOGLE_CLOUD_PROJECT;
+  try {
+    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(configPath)) {
+      const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as { projectId?: string };
+      if (parsed.projectId) return parsed.projectId;
+    }
+  } catch {
+    // Fall through to default application credentials / env
+  }
+  return undefined;
+}
 
 function getFirebaseAdminApp() {
   if (getApps().length > 0) {
     return getApps()[0]!;
   }
-  return initializeApp({
-    projectId: firebaseConfig.projectId,
-  });
+  const projectId = resolveProjectId();
+  return initializeApp(projectId ? { projectId } : undefined);
 }
 
 export interface VerifiedGoogleIdentity {

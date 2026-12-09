@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatINR } from './money';
+import { formatINR } from './money.ts';
 
 export const monthSchema = z
   .string()
