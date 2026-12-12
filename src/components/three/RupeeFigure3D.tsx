@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RupeeCoinMesh } from './RupeeCoinMesh';
+import { useSceneTimer } from './webglConfig';
 
 /**
  * Builds a clean, beveled 3D extruded ₹ (Indian Rupee) emblem centered at origin.
@@ -83,10 +84,12 @@ export function RupeeFigure3D({
 }) {
   const ref = useRef<THREE.Group>(null);
   const { topGeo, midGeo, stemGeo } = useMemo(() => getRupeeExtrudeParts(), []);
+  const timer = useSceneTimer(paused || !spin);
 
-  useFrame((state) => {
+  useFrame(() => {
     if (!spin || paused || !ref.current) return;
-    const t = state.clock.getElapsedTime();
+    timer.update();
+    const t = timer.getElapsed();
     ref.current.rotation.y = rotation[1] + t * 0.7;
     ref.current.position.y = position[1] + Math.sin(t * 1.8) * 0.06;
   });

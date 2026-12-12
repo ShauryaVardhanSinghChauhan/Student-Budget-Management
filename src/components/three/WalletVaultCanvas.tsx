@@ -5,16 +5,18 @@ import * as THREE from 'three';
 import { StudioLighting } from './StudioLighting';
 import { RupeeFigure3D, RupeeStackTower } from './RupeeFigure3D';
 import { RupeeCoinMesh } from './RupeeCoinMesh';
-import { SoftwareFramePacer, createSafeRenderer } from './webglConfig';
+import { SoftwareFramePacer, createSafeRenderer, useSceneTimer } from './webglConfig';
 
 function WalletVaultModel({ paused, spentCount }: { paused: boolean; spentCount: number }) {
   const groupRef = useRef<THREE.Group>(null);
   const coinRef = useRef<THREE.Group>(null);
+  const timer = useSceneTimer(paused);
 
   useFrame((state, delta) => {
     if (paused) return;
+    timer.update();
     const dt = Math.min(delta, 0.1);
-    const t = state.clock.getElapsedTime();
+    const t = timer.getElapsed();
     if (groupRef.current) {
       groupRef.current.rotation.y = THREE.MathUtils.damp(
         groupRef.current.rotation.y,
@@ -111,7 +113,7 @@ export default function WalletVaultCanvas({
 }) {
   return (
     <Canvas
-      shadows={!isSoftware}
+      shadows={!isSoftware ? 'percentage' : false}
       dpr={dpr}
       frameloop={paused || isSoftware ? 'demand' : 'always'}
       camera={{ position: [0, 0.9, 4.1], fov: 40 }}

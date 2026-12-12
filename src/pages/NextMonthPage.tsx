@@ -17,6 +17,8 @@ export default function NextMonthPage() {
   const [preview, setPreview] = useState<RolloverPreviewData | null>(null);
   const [nextAllowanceInput, setNextAllowanceInput] = useState('10000');
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     setActiveMonth(sourceMonth);
@@ -26,18 +28,23 @@ export default function NextMonthPage() {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setFetchError(null);
       const res = await getRolloverPreview(sourceMonth);
-      if (!cancelled && res.data) {
+      if (cancelled) return;
+      if (res.error) {
+        setFetchError(res.error);
+        setPreview(null);
+      } else if (res.data) {
         setPreview(res.data);
         setNextAllowanceInput(paiseToInputString(res.data.nextMonthAllowancePaise));
       }
-      if (!cancelled) setLoading(false);
+      setLoading(false);
     };
     void load();
     return () => {
       cancelled = true;
     };
-  }, [sourceMonth]);
+  }, [sourceMonth, reloadNonce]);
 
   // Integer paise rollover math
   const rolloverCalc = useMemo(() => {
@@ -95,7 +102,21 @@ export default function NextMonthPage() {
         <span>This is a preview only. Nothing changes until you save.</span>
       </div>
 
-      {loading || !preview ? (
+      {fetchError ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-red-700 dark:text-red-200"
+        >
+          <span>{fetchError}</span>
+          <button
+            type="button"
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      ) : loading || !preview ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 h-72 rounded-2xl bg-[#FFFDF8] dark:bg-[#09090B] border border-[#E6DEC8] dark:border-zinc-800 animate-pulse" />
           <div className="lg:col-span-6 h-72 rounded-2xl bg-[#FFFDF8] dark:bg-[#09090B] border border-[#E6DEC8] dark:border-zinc-800 animate-pulse" />

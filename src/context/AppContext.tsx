@@ -1,6 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
-import { getCurrentUser, getDefaultMonth } from '../lib/api';
+import {
+  getCurrentUser,
+  getDefaultMonth,
+  subscribeAuthExpired,
+  verifyBackendSession,
+} from '../lib/api';
 import { StudentUser } from '../types/budget';
 
 export interface ToastMessage {
@@ -58,6 +63,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeAuthExpired(() => {
+      setUser((prev) => {
+        if (prev) {
+          showToast('Session expired. Please sign in again.', 'error');
+        }
+        return null;
+      });
+    });
+
+    if (getCurrentUser()) {
+      void verifyBackendSession().then((res) => {
+        if (res.data) {
+          setUser(res.data);
+        }
+      });
+    }
+
+    return unsubscribe;
+  }, [showToast]);
 
   return (
     <AppContext.Provider

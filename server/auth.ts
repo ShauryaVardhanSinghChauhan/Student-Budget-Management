@@ -1,13 +1,41 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { Request, Response, NextFunction } from 'express';
 
 const SESSION_COOKIE_NAME = 'sbm_session';
 
-// Never hardcode secrets; read SESSION_SECRET from env or generate an ephemeral random 256-bit key in memory.
-const SESSION_SECRET =
-  process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
-    ? process.env.SESSION_SECRET
-    : crypto.randomBytes(32).toString('hex');
+function resolveSessionSecret(): string {
+  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
+    return process.env.SESSION_SECRET;
+  }
+
+  const candidates = [
+    path.resolve(process.cwd(), '.data', '.session-secret'),
+    path.join(os.tmpdir(), 'student-budget-manager', '.session-secret'),
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const existing = fs.readFileSync(candidate, 'utf8').trim();
+        if (existing.length >= 32) return existing;
+      }
+      const generated = crypto.randomBytes(32).toString('hex');
+      fs.mkdirSync(path.dirname(candidate), { recursive: true });
+      fs.writeFileSync(candidate, generated, { encoding: 'utf8', mode: 0o600 });
+      return generated;
+    } catch {
+      // Try next writable location
+    }
+  }
+
+  return crypto.randomBytes(32).toString('hex');
+}
+
+// Never hardcode secrets; read SESSION_SECRET from env or persist a generated CSPRNG key locally.
+const SESSION_SECRET = resolveSessionSecret();
 
 export interface AuthUser {
   id: string;
@@ -107,9 +135,22 @@ function isHttpsRequest(req?: Request): boolean {
     if (typeof forwardedProto === 'string') {
       const firstProto = forwardedProto.split(',')[0]?.trim().toLowerCase();
       if (firstProto === 'https') return true;
+      if (firstProto === 'http') return false;
     }
     const origin = req.headers.origin;
-    if (typeof origin === 'string' && origin.startsWith('https://')) return true;
+    if (typeof origin === 'string') {
+      if (origin.startsWith('https://')) return true;
+      if (origin.startsWith('http://')) return false;
+    }
+    const referer = req.headers.referer;
+    if (typeof referer === 'string') {
+      if (referer.startsWith('https://')) return true;
+      if (referer.startsWith('http://')) return false;
+    }
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
+    if (host.startsWith('localhost') || host.startsWith('127.0.0.1')) {
+      return false;
+    }
   }
   return (
     process.env.NODE_ENV === 'production' ||

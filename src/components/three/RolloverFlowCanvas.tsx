@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { StudioLighting } from './StudioLighting';
 import { RupeeCoinMesh } from './RupeeCoinMesh';
 import { RupeeFigure3D } from './RupeeFigure3D';
-import { SoftwareFramePacer, createSafeRenderer } from './webglConfig';
+import { SoftwareFramePacer, createSafeRenderer, useSceneTimer } from './webglConfig';
 
 function CoinFlowSceneGroup({
   previousRatio,
@@ -18,14 +18,16 @@ function CoinFlowSceneGroup({
 }) {
   const flyingRef = useRef<THREE.Group>(null);
   const sceneRef = useRef<THREE.Group>(null);
+  const timer = useSceneTimer(paused);
 
   const leftCount = Math.max(1, Math.min(8, Math.round(previousRatio * 6)));
   const rightCount = Math.max(2, Math.min(10, Math.round(totalRatio * 8)));
 
   useFrame((state, delta) => {
     if (paused) return;
+    timer.update();
     const dt = Math.min(delta, 0.1);
-    const t = state.clock.getElapsedTime();
+    const t = timer.getElapsed();
     if (sceneRef.current) {
       sceneRef.current.rotation.y = THREE.MathUtils.damp(
         sceneRef.current.rotation.y,
@@ -116,7 +118,7 @@ export default function RolloverFlowCanvas({
 }) {
   return (
     <Canvas
-      shadows={!isSoftware}
+      shadows={!isSoftware ? 'percentage' : false}
       dpr={dpr}
       frameloop={paused || isSoftware ? 'demand' : 'always'}
       camera={{ position: [0, 0.9, 4.3], fov: 40 }}

@@ -12,11 +12,18 @@ export default function LandingPage() {
   const { activeMonth, showToast } = useAppContext();
   const [progress, setProgress] = useState<BudgetProgressData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const loadSnapshot = async () => {
     setLoading(true);
+    setFetchError(null);
     const res = await getProgress(activeMonth);
-    if (res.data) setProgress(res.data);
+    if (res.error) {
+      setFetchError(res.error);
+      setProgress(null);
+    } else if (res.data) {
+      setProgress(res.data);
+    }
     setLoading(false);
   };
 
@@ -25,7 +32,11 @@ export default function LandingPage() {
   }, [activeMonth]);
 
   const handleResetDemo = async () => {
-    await resetDemoData();
+    const res = await resetDemoData();
+    if (res.error) {
+      showToast(res.error, 'error');
+      return;
+    }
     await loadSnapshot();
     showToast('Sample hostel budget data has been restored.');
   };
@@ -112,6 +123,20 @@ export default function LandingPage() {
                 className="h-24 rounded-2xl border border-[#E6DEC8] dark:border-zinc-800 bg-[#FFFDF8] dark:bg-[#09090B] animate-pulse"
               />
             ))}
+          </div>
+        ) : fetchError ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-red-700 dark:text-red-200"
+          >
+            <span>{fetchError}</span>
+            <button
+              type="button"
+              onClick={() => void loadSnapshot()}
+              className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0"
+            >
+              Retry
+            </button>
           </div>
         ) : progress && progress.hasBudget ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

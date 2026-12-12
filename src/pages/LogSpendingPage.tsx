@@ -42,6 +42,7 @@ export default function LogSpendingPage() {
   const [progress, setProgress] = useState<BudgetProgressData | null>(null);
   const [expenses, setExpenses] = useState<ExpenseWithEnvelope[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Filters
   const [filterEnvelope, setFilterEnvelope] = useState('all');
@@ -88,6 +89,7 @@ export default function LogSpendingPage() {
 
   const loadData = async () => {
     setLoading(true);
+    setFetchError(null);
     const [progRes, expRes] = await Promise.all([
       getProgress(selectedMonth),
       listExpenses({
@@ -99,6 +101,9 @@ export default function LogSpendingPage() {
         sortBy,
       }),
     ]);
+    if (progRes.error || expRes.error) {
+      setFetchError(progRes.error ?? expRes.error ?? 'Failed to load spending data.');
+    }
     if (progRes.data) {
       setProgress(progRes.data);
       const currentEnvId = form.getValues('envelopeId');
@@ -204,7 +209,21 @@ export default function LogSpendingPage() {
         </div>
       </div>
 
-      {!loading && (!progress?.hasBudget || progress.envelopes.length === 0) ? (
+      {fetchError ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-red-700 dark:text-red-200"
+        >
+          <span>{fetchError}</span>
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      ) : !loading && (!progress?.hasBudget || progress.envelopes.length === 0) ? (
         <div className="rounded-2xl border border-dashed border-stone-300 dark:border-red-500/35 bg-[#FFFDF8] dark:bg-[#09090B] p-8 text-center space-y-3">
           <p className="text-base font-semibold text-stone-900 dark:text-red-50">
             No envelopes set up for {formatMonthLabel(selectedMonth)}

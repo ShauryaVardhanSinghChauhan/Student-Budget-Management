@@ -18,6 +18,20 @@ const SIGNED_OUT_KEY = 'sbm_signed_out_v1';
 // Auth token kept strictly in JS memory (never stored in localStorage/sessionStorage).
 let inMemoryToken: string | null = null;
 let demoBootstrapPromise: Promise<boolean> | null = null;
+const authExpiredListeners = new Set<() => void>();
+
+export function subscribeAuthExpired(listener: () => void): () => void {
+  authExpiredListeners.add(listener);
+  return () => {
+    authExpiredListeners.delete(listener);
+  };
+}
+
+function notifyAuthExpired(): void {
+  inMemoryToken = null;
+  saveDisplayUser(null);
+  authExpiredListeners.forEach((listener) => listener());
+}
 
 export const PRESET_CATEGORIES = [
   'Food',
@@ -236,6 +250,10 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<ApiRes
       }
     }
 
+    if (response.status === 401) {
+      notifyAuthExpired();
+    }
+
     const json = await parseJsonResponse<T>(response);
     if (!response.ok && !json.error) {
       return { data: null, error: `Request failed with status ${response.status}.` };
@@ -247,6 +265,10 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<ApiRes
       error: err instanceof Error ? err.message : 'Network error connecting to backend API.',
     };
   }
+}
+
+export async function verifyBackendSession(): Promise<ApiResponse<StudentUser>> {
+  return apiFetch<StudentUser>('/api/auth/me');
 }
 
 // --- Auth API ---
@@ -265,7 +287,7 @@ export async function loginStudent(
       },
       body: JSON.stringify({ email, password }),
     });
-    const body = (await res.json()) as ApiResponse<{ user: StudentUser; token: string }>;
+    const body = await parseJsonResponse<{ user: StudentUser; token: string }>(res);
     if (!res.ok || body.error || !body.data) {
       return { data: null, error: body.error ?? 'Could not sign in.' };
     }
@@ -293,7 +315,7 @@ export async function signupStudent(
       },
       body: JSON.stringify({ name, email, hostel, password }),
     });
-    const body = (await res.json()) as ApiResponse<{ user: StudentUser; token: string }>;
+    const body = await parseJsonResponse<{ user: StudentUser; token: string }>(res);
     if (!res.ok || body.error || !body.data) {
       return { data: null, error: body.error ?? 'Could not create account.' };
     }

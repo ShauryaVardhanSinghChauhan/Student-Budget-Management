@@ -1,0 +1,1830 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Budget Manager — Standalone Edition</title>
+    <meta
+      name="description"
+      content="Plan monthly student allowances, track envelope budgets in INR, log daily expenses, and preview next-month rollovers offline in a single HTML file."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --font-display: 'Playfair Display', Georgia, Cambria, serif;
+        --font-body: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        /* Bright Mode (Cream background + Greyish options) */
+        --bg-page: #faf5e9;
+        --bg-surface: #fffdf8;
+        --bg-surface-alt: #f4eedf;
+        --bg-option: #e4e4e7;
+        --bg-option-hover: #d4d4d8;
+        --bg-option-active: #3f3f46;
+        --text-option: #18181b;
+        --text-option-active: #ffffff;
+        --border-subtle: #e6dec8;
+        --border-option: #d4d4d8;
+        --text-main: #1c1917;
+        --text-muted: #57534e;
+        --accent: #3f3f46;
+        --accent-soft: rgba(113, 113, 122, 0.16);
+        --pattern-color: rgba(82, 82, 91, 0.15);
+        --wash-1: rgba(212, 212, 216, 0.45);
+        --wash-2: rgba(230, 222, 200, 0.65);
+        --danger: #dc2626;
+        --danger-bg: #fef2f2;
+        --danger-border: #fecaca;
+        --warn: #d97706;
+        --warn-bg: #fffbeb;
+        --warn-border: #fde68a;
+        --ok: #15803d;
+        --ok-bg: #f0fdf4;
+        --ok-border: #bbf7d0;
+        --shadow-card: 0 10px 28px rgba(28, 25, 23, 0.06);
+      }
+
+      html.dark {
+        color-scheme: dark;
+        /* Dark Mode (Pure Black background + Red options) */
+        --bg-page: #000000;
+        --bg-surface: #09090b;
+        --bg-surface-alt: #110608;
+        --bg-option: rgba(69, 10, 10, 0.72);
+        --bg-option-hover: rgba(127, 29, 29, 0.8);
+        --bg-option-active: linear-gradient(135deg, #dc2626, #e11d48);
+        --text-option: #fecaca;
+        --text-option-active: #ffffff;
+        --border-subtle: rgba(239, 68, 68, 0.28);
+        --border-option: rgba(239, 68, 68, 0.48);
+        --text-main: #f5f2eb;
+        --text-muted: #a1a1aa;
+        --accent: #ef4444;
+        --accent-soft: rgba(239, 68, 68, 0.18);
+        --pattern-color: rgba(239, 68, 68, 0.18);
+        --wash-1: rgba(127, 29, 29, 0.24);
+        --wash-2: rgba(69, 10, 10, 0.34);
+        --danger: #f87171;
+        --danger-bg: rgba(127, 29, 29, 0.42);
+        --danger-border: rgba(239, 68, 68, 0.45);
+        --warn: #fbbf24;
+        --warn-bg: rgba(120, 53, 15, 0.35);
+        --warn-border: rgba(245, 158, 11, 0.45);
+        --ok: #4ade80;
+        --ok-bg: rgba(20, 83, 45, 0.35);
+        --ok-border: rgba(74, 222, 128, 0.4);
+        --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.7);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        font-family: var(--font-body);
+        background: var(--bg-page);
+        color: var(--text-main);
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      .font-display {
+        font-family: var(--font-display);
+        letter-spacing: -0.015em;
+        margin: 0;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      button,
+      input,
+      select {
+        font-family: inherit;
+      }
+
+      /* Background Layer */
+      .bg-decor {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        overflow: hidden;
+      }
+
+      .bg-wash-top {
+        position: absolute;
+        top: -120px;
+        right: -120px;
+        width: 480px;
+        height: 480px;
+        border-radius: 50%;
+        background: var(--wash-1);
+        filter: blur(70px);
+      }
+
+      .bg-wash-bottom {
+        position: absolute;
+        bottom: -140px;
+        left: -100px;
+        width: 440px;
+        height: 440px;
+        border-radius: 50%;
+        background: var(--wash-2);
+        filter: blur(70px);
+      }
+
+      .bg-svg-grid {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        color: var(--pattern-color);
+      }
+
+      .bg-svg-rings {
+        position: absolute;
+        top: -80px;
+        right: -80px;
+        width: 440px;
+        height: 440px;
+        color: var(--pattern-color);
+      }
+
+      .bg-svg-envelope {
+        position: absolute;
+        bottom: -70px;
+        left: -50px;
+        width: 390px;
+        height: 390px;
+        color: var(--pattern-color);
+      }
+
+      /* Shell Layout */
+      .app-shell {
+        position: relative;
+        z-index: 1;
+        min-height: 100vh;
+        display: flex;
+      }
+
+      .sidebar {
+        width: 260px;
+        flex-shrink: 0;
+        background: var(--bg-surface);
+        border-right: 1px solid var(--border-subtle);
+        padding: 24px 16px;
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 20;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 8px 24px;
+        font-family: var(--font-display);
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--text-main);
+        cursor: pointer;
+      }
+
+      .brand-badge {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--bg-option-active);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      }
+
+      .nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .option-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border-option);
+        background: var(--bg-option);
+        color: var(--text-option);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        text-decoration: none;
+      }
+
+      .option-btn:hover:not(:disabled) {
+        background: var(--bg-option-hover);
+      }
+
+      .option-btn.active,
+      .option-btn.primary {
+        background: var(--bg-option-active);
+        color: var(--text-option-active);
+        border-color: transparent;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      }
+
+      .option-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .nav-btn {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 11px 14px;
+      }
+
+      .sidebar-footer {
+        padding-top: 16px;
+        margin-top: 16px;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .user-box {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--bg-option);
+        border: 1px solid var(--border-option);
+        font-size: 0.78rem;
+      }
+
+      .user-name {
+        font-weight: 700;
+        color: var(--text-option);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .user-email {
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px;
+      }
+
+      .user-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 8px;
+      }
+
+      .link-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--text-option);
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      .main-area {
+        flex: 1;
+        margin-left: 260px;
+        padding: 28px 28px 64px;
+        max-width: 1200px;
+        width: 100%;
+      }
+
+      .mobile-header,
+      .mobile-nav {
+        display: none;
+      }
+
+      /* Cards & Typography */
+      .page-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      .eyebrow {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .page-title {
+        font-size: clamp(1.6rem, 2.5vw, 2.15rem);
+        font-weight: 700;
+      }
+
+      .page-subtitle {
+        font-size: 0.92rem;
+        color: var(--text-muted);
+        margin: 6px 0 0;
+      }
+
+      .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: var(--shadow-card);
+      }
+
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .kpi-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .kpi-value {
+        font-family: var(--font-mono);
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-top: 6px;
+      }
+
+      .kpi-hint {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
+
+      /* Forms & Inputs */
+      label.field-label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: var(--text-main);
+      }
+
+      .input,
+      .select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1px solid var(--border-option);
+        background: var(--bg-surface);
+        color: var(--text-main);
+        font-size: 0.9rem;
+        outline: none;
+      }
+
+      .input:focus,
+      .select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+
+      /* Alerts & Banners */
+      .banner {
+        border-radius: 14px;
+        padding: 12px 16px;
+        font-size: 0.88rem;
+        font-weight: 500;
+        border: 1px solid var(--border-subtle);
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .banner.danger {
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+        color: var(--danger);
+      }
+
+      .banner.warn {
+        background: var(--warn-bg);
+        border-color: var(--warn-border);
+        color: var(--warn);
+      }
+
+      .banner.ok {
+        background: var(--ok-bg);
+        border-color: var(--ok-border);
+        color: var(--ok);
+      }
+
+      /* Progress Bars */
+      .progress-track {
+        width: 100%;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--bg-surface-alt);
+        overflow: hidden;
+        border: 1px solid var(--border-subtle);
+      }
+
+      .progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.25s ease;
+      }
+
+      /* Chips */
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        padding: 7px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-option);
+        background: var(--bg-option);
+        color: var(--text-option);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .chip:hover {
+        background: var(--bg-option-hover);
+      }
+
+      .chip.selected {
+        background: var(--bg-option-active);
+        color: var(--text-option-active);
+        border-color: transparent;
+      }
+
+      /* Table */
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+
+      th {
+        text-align: left;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        vertical-align: middle;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 8px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: var(--bg-option);
+        color: var(--text-option);
+        border: 1px solid var(--border-option);
+      }
+
+      /* Login Screen */
+      .login-wrap {
+        position: relative;
+        z-index: 2;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 16px;
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 460px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 22px;
+        padding: 28px;
+        box-shadow: var(--shadow-card);
+      }
+
+      .theme-float {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        z-index: 30;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 60;
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: var(--bg-option-active);
+        color: #ffffff;
+        font-size: 0.86rem;
+        font-weight: 600;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+        max-width: 340px;
+      }
+
+      .row-gap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* Responsive */
+      @media (max-width: 960px) {
+        .grid-4 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .sidebar {
+          display: none;
+        }
+        .mobile-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          position: sticky;
+          top: 0;
+          z-index: 30;
+          background: var(--bg-surface);
+          border-bottom: 1px solid var(--border-subtle);
+          padding: 12px 16px;
+        }
+        .main-area {
+          margin-left: 0;
+          padding: 18px 16px 88px;
+        }
+        .mobile-nav {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          height: 62px;
+          background: var(--bg-surface);
+          border-top: 1px solid var(--border-subtle);
+          z-index: 30;
+        }
+        .mobile-nav button {
+          background: none;
+          border: none;
+          color: var(--text-muted);
+          font-size: 0.7rem;
+          font-weight: 600;
+          cursor: pointer;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 3px;
+        }
+        .mobile-nav button.active {
+          color: var(--text-option);
+          font-weight: 700;
+        }
+        .toast {
+          bottom: 76px;
+          right: 16px;
+          left: 16px;
+          max-width: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Background Decorative Layer -->
+    <div class="bg-decor" aria-hidden="true">
+      <div class="bg-wash-top"></div>
+      <div class="bg-wash-bottom"></div>
+      <svg class="bg-svg-grid" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="ledgerGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+            <path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.45" />
+            <circle cx="0" cy="0" r="1.4" fill="currentColor" fill-opacity="0.7" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#ledgerGrid)" />
+      </svg>
+      <svg class="bg-svg-rings" viewBox="0 0 520 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="340" cy="180" r="210" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 8" />
+        <circle cx="340" cy="180" r="165" stroke="currentColor" stroke-width="1" />
+        <circle cx="340" cy="180" r="118" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 6" />
+        <circle cx="340" cy="180" r="72" stroke="currentColor" stroke-width="0.9" />
+        <polygon points="340,126 394,180 340,234 286,180" stroke="currentColor" stroke-width="1.1" fill="currentColor" fill-opacity="0.06" />
+      </svg>
+      <svg class="bg-svg-envelope" viewBox="0 0 460 460" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="150" cy="310" r="185" stroke="currentColor" stroke-width="1.1" />
+        <circle cx="150" cy="310" r="138" stroke="currentColor" stroke-width="1" stroke-dasharray="8 6" />
+        <rect x="86" y="264" width="128" height="92" rx="12" stroke="currentColor" stroke-width="1.2" fill="currentColor" fill-opacity="0.05" />
+        <path d="M88 272 L150 318 L212 272" stroke="currentColor" stroke-width="1.2" />
+      </svg>
+    </div>
+
+    <div id="app"></div>
+    <div id="toast-root"></div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var STORAGE_KEY = 'sbm_standalone_db_v1';
+        var THEME_KEY = 'sbm_standalone_theme';
+        var DEMO_USER_ID = 'demo-student-1';
+
+        var PRESET_CATEGORIES = [
+          'Food',
+          'Travel',
+          'Shopping',
+          'Education',
+          'Entertainment',
+          'Emergency Savings',
+          'Hostel Laundry',
+          'Books & Supplies',
+        ];
+
+        var CATEGORY_COLORS = {
+          Food: '#2563eb',
+          Travel: '#d97706',
+          Shopping: '#0284c7',
+          Education: '#4f46e5',
+          Entertainment: '#ea580c',
+          'Emergency Savings': '#16a34a',
+          'Hostel Laundry': '#7c3aed',
+          'Books & Supplies': '#0d9488',
+        };
+
+        var MONTH_NAMES = [
+          'January', 'February', 'March', 'April', 'May', 'June',
+          'July', 'August', 'September', 'October', 'November', 'December',
+        ];
+
+        function formatINR(paise) {
+          var safe = Math.trunc(Number(paise) || 0);
+          var neg = safe < 0;
+          var abs = Math.abs(safe);
+          var rupees = Math.trunc(abs / 100);
+          var rem = abs % 100;
+          var formatted = rupees.toLocaleString('en-IN');
+          var frac = rem === 0 ? '' : '.' + String(rem).padStart(2, '0');
+          return (neg ? '-' : '') + '₹' + formatted + frac;
+        }
+
+        function rupeesInputToPaise(raw) {
+          var cleaned = String(raw || '').trim().replace(/,/g, '');
+          if (!cleaned || !/^-?\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+          var neg = cleaned.charAt(0) === '-';
+          var unsigned = neg ? cleaned.slice(1) : cleaned;
+          var parts = unsigned.split('.');
+          var r = parseInt(parts[0], 10);
+          var p = parseInt((parts[1] || '').padEnd(2, '0'), 10);
+          if (!isFinite(r) || !isFinite(p)) return null;
+          var total = r * 100 + p;
+          return neg ? -total : total;
+        }
+
+        function paiseToInput(paise) {
+          var abs = Math.abs(Math.trunc(paise || 0));
+          var r = Math.trunc(abs / 100);
+          var p = abs % 100;
+          return p === 0 ? String(r) : r + '.' + String(p).padStart(2, '0');
+        }
+
+        function formatMonthLabel(ym) {
+          var parts = String(ym || '2026-12').split('-');
+          var idx = parseInt(parts[1], 10) - 1;
+          return (MONTH_NAMES[idx] || 'Month') + ' ' + parts[0];
+        }
+
+        function getNextMonth(ym) {
+          var parts = String(ym || '2026-12').split('-');
+          var y = parseInt(parts[0], 10);
+          var m = parseInt(parts[1], 10);
+          if (m === 12) return y + 1 + '-01';
+          return y + '-' + String(m + 1).padStart(2, '0');
+        }
+
+        function getCategoryColor(cat) {
+          if (CATEGORY_COLORS[cat]) return CATEGORY_COLORS[cat];
+          var palette = ['#2563eb', '#dc2626', '#059669', '#7c3aed', '#d97706', '#0284c7'];
+          var h = 0;
+          for (var i = 0; i < cat.length; i++) h = (h * 31 + cat.charCodeAt(i)) | 0;
+          return palette[Math.abs(h) % palette.length];
+        }
+
+        function escapeHtml(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function uid() {
+          return 'id-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
+        }
+
+        function createSeedDb() {
+          return {
+            activeUserId: DEMO_USER_ID,
+            users: [
+              {
+                id: DEMO_USER_ID,
+                name: 'Aarav Sharma',
+                email: 'aarav.hostel@university.edu',
+                hostel: 'Hostel Block C',
+                password: 'student123',
+              },
+            ],
+            budgets: [
+              { id: 'b-nov', userId: DEMO_USER_ID, month: '2026-11', allowancePaise: 1000000 },
+              { id: 'b-dec', userId: DEMO_USER_ID, month: '2026-12', allowancePaise: 1000000 },
+            ],
+            envelopes: [
+              { id: 'e-nov-1', budgetId: 'b-nov', category: 'Food', limitPaise: 500000 },
+              { id: 'e-nov-2', budgetId: 'b-nov', category: 'Education', limitPaise: 350000 },
+              { id: 'e-dec-1', budgetId: 'b-dec', category: 'Food', limitPaise: 300000 },
+              { id: 'e-dec-2', budgetId: 'b-dec', category: 'Travel', limitPaise: 150000 },
+              { id: 'e-dec-3', budgetId: 'b-dec', category: 'Shopping', limitPaise: 150000 },
+              { id: 'e-dec-4', budgetId: 'b-dec', category: 'Education', limitPaise: 200000 },
+              { id: 'e-dec-5', budgetId: 'b-dec', category: 'Entertainment', limitPaise: 100000 },
+              { id: 'e-dec-6', budgetId: 'b-dec', category: 'Emergency Savings', limitPaise: 100000 },
+            ],
+            expenses: [
+              { id: 'x-n1', envelopeId: 'e-nov-1', amountPaise: 500000, date: '2026-11-15', note: 'November hostel mess & meals' },
+              { id: 'x-n2', envelopeId: 'e-nov-2', amountPaise: 350000, date: '2026-11-20', note: 'Exam fees & reference books' },
+              { id: 'x-d1', envelopeId: 'e-dec-1', amountPaise: 150000, date: '2026-12-01', note: 'Monthly hostel mess coupons' },
+              { id: 'x-d2', envelopeId: 'e-dec-4', amountPaise: 65000, date: '2026-12-02', note: 'Semester textbooks & spiral binding' },
+              { id: 'x-d3', envelopeId: 'e-dec-2', amountPaise: 50000, date: '2026-12-03', note: 'Metro smart card recharge' },
+              { id: 'x-d4', envelopeId: 'e-dec-1', amountPaise: 60000, date: '2026-12-04', note: 'Night canteen & fruit groceries' },
+              { id: 'x-d5', envelopeId: 'e-dec-3', amountPaise: 55000, date: '2026-12-05', note: 'Laundry detergent & desk lamp' },
+              { id: 'x-d6', envelopeId: 'e-dec-5', amountPaise: 40000, date: '2026-12-06', note: 'Weekend movie & chai with friends' },
+              { id: 'x-d7', envelopeId: 'e-dec-4', amountPaise: 35000, date: '2026-12-07', note: 'Lab manual & project printouts' },
+              { id: 'x-d8', envelopeId: 'e-dec-1', amountPaise: 45000, date: '2026-12-08', note: 'Lunch outside with study group' },
+              { id: 'x-d9', envelopeId: 'e-dec-2', amountPaise: 35000, date: '2026-12-08', note: 'Auto rickshaw to railway station' },
+              { id: 'x-d10', envelopeId: 'e-dec-3', amountPaise: 25000, date: '2026-12-08', note: 'Phone cable & notebook pack' },
+            ],
+          };
+        }
+
+        function loadDb() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              var seeded = createSeedDb();
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+              return seeded;
+            }
+            return JSON.parse(raw);
+          } catch (e) {
+            return createSeedDb();
+          }
+        }
+
+        function saveDb(next) {
+          db = next;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          } catch (e) {}
+        }
+
+        var db = loadDb();
+        var theme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+        var state = {
+          route: db.activeUserId ? 'overview' : 'login',
+          loginTab: 'login',
+          loginError: '',
+          month: '2026-12',
+          planAllowanceStr: '10000',
+          planEnvelopes: [],
+          planCustomCat: '',
+          planError: '',
+          logSearch: '',
+          logFilterEnv: 'all',
+          logSort: 'date-desc',
+          rolloverOverrideStr: '',
+        };
+
+        function applyTheme() {
+          if (theme === 'dark') document.documentElement.classList.add('dark');
+          else document.documentElement.classList.remove('dark');
+          try {
+            localStorage.setItem(THEME_KEY, theme);
+          } catch (e) {}
+        }
+        applyTheme();
+
+        var toastTimer = null;
+        function showToast(msg) {
+          var root = document.getElementById('toast-root');
+          if (!root) return;
+          root.innerHTML = '<div class="toast" role="status">' + escapeHtml(msg) + '</div>';
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            root.innerHTML = '';
+          }, 3400);
+        }
+
+        function getActiveUser() {
+          if (!db.activeUserId) return null;
+          return db.users.find(function (u) {
+            return u.id === db.activeUserId;
+          }) || null;
+        }
+
+        function getUserBudget(userId, month) {
+          var b = db.budgets.find(function (x) {
+            return x.userId === userId && x.month === month;
+          });
+          if (!b) return null;
+          var envs = db.envelopes.filter(function (e) {
+            return e.budgetId === b.id;
+          });
+          return { budget: b, envelopes: envs };
+        }
+
+        function getProgress(userId, month) {
+          var found = getUserBudget(userId, month);
+          if (!found) {
+            return {
+              hasBudget: false,
+              month: month,
+              totalAllowancePaise: 0,
+              totalAllocatedPaise: 0,
+              totalSpentPaise: 0,
+              remainingBalancePaise: 0,
+              availableForEssentialsPaise: 0,
+              envelopes: [],
+              alerts: [],
+              expenses: [],
+            };
+          }
+          var envIds = {};
+          found.envelopes.forEach(function (e) {
+            envIds[e.id] = e;
+          });
+          var monthExpenses = db.expenses.filter(function (x) {
+            return Boolean(envIds[x.envelopeId]);
+          });
+          var spentByEnv = {};
+          var totalSpent = 0;
+          monthExpenses.forEach(function (x) {
+            spentByEnv[x.envelopeId] = (spentByEnv[x.envelopeId] || 0) + x.amountPaise;
+            totalSpent += x.amountPaise;
+          });
+
+          var totalAllocated = 0;
+          var alerts = [];
+          var envRows = found.envelopes.map(function (e) {
+            var spent = spentByEnv[e.id] || 0;
+            var rem = e.limitPaise - spent;
+            var pct = e.limitPaise > 0 ? Math.round((spent * 100) / e.limitPaise) : 0;
+            totalAllocated += e.limitPaise;
+            var status = 'under';
+            if (spent > e.limitPaise) {
+              status = 'over';
+              alerts.push({
+                severity: 'danger',
+                message: e.category + ' is ' + pct + '% used (' + formatINR(spent - e.limitPaise) + ' over budget)',
+              });
+            } else if (pct >= 70) {
+              status = 'warning';
+              alerts.push({
+                severity: 'warn',
+                message: e.category + ' is ' + pct + '% used',
+              });
+            }
+            return {
+              id: e.id,
+              category: e.category,
+              limitPaise: e.limitPaise,
+              spentPaise: spent,
+              remainingPaise: rem,
+              percentUsed: pct,
+              status: status,
+              color: getCategoryColor(e.category),
+            };
+          });
+
+          return {
+            hasBudget: true,
+            month: month,
+            budgetId: found.budget.id,
+            totalAllowancePaise: found.budget.allowancePaise,
+            totalAllocatedPaise: totalAllocated,
+            totalSpentPaise: totalSpent,
+            remainingBalancePaise: found.budget.allowancePaise - totalSpent,
+            availableForEssentialsPaise: Math.max(0, found.budget.allowancePaise - totalAllocated),
+            envelopes: envRows,
+            alerts: alerts,
+            expenses: monthExpenses.map(function (x) {
+              return Object.assign({}, x, { category: envIds[x.envelopeId].category });
+            }),
+          };
+        }
+
+        function syncPlanDraftFromDb() {
+          var user = getActiveUser();
+          if (!user) return;
+          var found = getUserBudget(user.id, state.month);
+          state.planError = '';
+          if (found) {
+            state.planAllowanceStr = paiseToInput(found.budget.allowancePaise);
+            state.planEnvelopes = found.envelopes.map(function (e) {
+              return { id: e.id, category: e.category, limitStr: paiseToInput(e.limitPaise) };
+            });
+          } else {
+            state.planAllowanceStr = '10000';
+            state.planEnvelopes = [
+              { id: null, category: 'Food', limitStr: '3000' },
+              { id: null, category: 'Travel', limitStr: '1500' },
+              { id: null, category: 'Education', limitStr: '2000' },
+            ];
+          }
+        }
+        syncPlanDraftFromDb();
+
+        function downloadOfflineHtml() {
+          try {
+            var htmlContent = '<!doctype html>\n' + document.documentElement.outerHTML;
+            var blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'student-budget-manager.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () {
+              URL.revokeObjectURL(url);
+            }, 1000);
+            showToast('Downloaded student-budget-manager.html');
+          } catch (e) {
+            showToast('Press Ctrl+S (or Save Page As) in your browser to save this HTML file.');
+          }
+        }
+
+        function renderMonthPicker(idAttr) {
+          var months = [
+            '2026-09', '2026-10', '2026-11', '2026-12',
+            '2027-01', '2027-02', '2027-03', '2027-04',
+          ];
+          if (months.indexOf(state.month) === -1) months.push(state.month);
+          var opts = months.map(function (m) {
+            return '<option value="' + m + '"' + (m === state.month ? ' selected' : '') + '>' + formatMonthLabel(m) + '</option>';
+          }).join('');
+          return '<select id="' + idAttr + '" class="select js-month-select" style="width:auto;min-width:170px;font-weight:600">' + opts + '</select>';
+        }
+
+        function renderLoginScreen() {
+          var themeLabel = theme === 'dark' ? 'Bright Mode' : 'Dark Mode';
+          var isSignup = state.loginTab === 'signup';
+          return (
+            '<div class="theme-float">' +
+              '<button type="button" class="option-btn js-toggle-theme">' +
+                (theme === 'dark' ? '☀️ ' : '🌙 ') + themeLabel +
+              '</button>' +
+            '</div>' +
+            '<div class="login-wrap">' +
+              '<div class="login-card stack">' +
+                '<div>' +
+                  '<div class="eyebrow">Student Budget Vault · Offline HTML Edition</div>' +
+                  '<h1 class="page-title">' + (isSignup ? 'Create Student Account' : 'Student Sign In') + '</h1>' +
+                  '<p class="page-subtitle">Manage monthly envelopes and daily hostel spending right in your browser.</p>' +
+                '</div>' +
+                '<div class="grid-2" style="gap:8px;padding:6px;background:var(--bg-surface-alt);border-radius:14px;border:1px solid var(--border-subtle)">' +
+                  '<button type="button" class="option-btn js-login-tab ' + (!isSignup ? 'active' : '') + '" data-tab="login">Sign In</button>' +
+                  '<button type="button" class="option-btn js-login-tab ' + (isSignup ? 'active' : '') + '" data-tab="signup">Sign Up</button>' +
+                '</div>' +
+                (state.loginError ? '<div class="banner danger">' + escapeHtml(state.loginError) + '</div>' : '') +
+                (isSignup
+                  ? '<form id="signup-form" class="stack">' +
+                      '<div><label class="field-label" for="su-name">Full Name</label><input id="su-name" class="input" required placeholder="e.g. Priya Verma" /></div>' +
+                      '<div><label class="field-label" for="su-email">Student Email</label><input id="su-email" type="email" class="input" required placeholder="priya@university.edu" /></div>' +
+                      '<div><label class="field-label" for="su-hostel">Hostel / Residence (optional)</label><input id="su-hostel" class="input" placeholder="e.g. Hostel Block B" /></div>' +
+                      '<div><label class="field-label" for="su-pass">Password</label><input id="su-pass" type="password" class="input" required minlength="4" placeholder="Create password" /></div>' +
+                      '<button type="submit" class="option-btn primary" style="width:100%">Create Account →</button>' +
+                    '</form>'
+                  : '<form id="login-form" class="stack">' +
+                      '<div><label class="field-label" for="li-email">Student Email</label><input id="li-email" type="email" class="input" required value="aarav.hostel@university.edu" /></div>' +
+                      '<div><label class="field-label" for="li-pass">Password</label><input id="li-pass" type="password" class="input" required placeholder="Enter password (student123)" /></div>' +
+                      '<button type="submit" class="option-btn primary" style="width:100%">Sign In →</button>' +
+                    '</form>'
+                ) +
+                '<div style="border-top:1px solid var(--border-subtle);padding-top:14px;display:flex;flex-direction:column;gap:8px">' +
+                  '<button type="button" class="option-btn js-demo-login" style="width:100%">Continue as Demo Hostel Student (Aarav)</button>' +
+                  '<button type="button" class="option-btn js-download-html" style="width:100%">Download Standalone HTML File</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        function renderOverview(user) {
+          var p = getProgress(user.id, state.month);
+          var alertsHtml = p.alerts.map(function (a) {
+            return '<div class="banner ' + a.severity + '"><span>' + escapeHtml(a.message) + '</span></div>';
+          }).join('');
+
+          return (
+            '<div class="page-header">' +
+              '<div>' +
+                '<div class="eyebrow">Welcome back, ' + escapeHtml(user.name) + '</div>' +
+                '<h1 class="page-title">Monthly Budget Overview</h1>' +
+                '<p class="page-subtitle">Snapshot for ' + formatMonthLabel(state.month) + ' · ' + escapeHtml(user.hostel || 'Student Residence') + '</p>' +
+              '</div>' +
+              '<div class="row-gap">' +
+                renderMonthPicker('overview-month') +
+                '<button type="button" class="option-btn primary js-nav" data-route="log">Log Spending</button>' +
+              '</div>' +
+            '</div>' +
+            (alertsHtml ? '<div style="margin-bottom:18px">' + alertsHtml + '</div>' : '') +
+            '<div class="grid-4" style="margin-bottom:20px">' +
+              '<div class="card"><div class="kpi-label">Monthly Allowance</div><div class="kpi-value">' + formatINR(p.totalAllowancePaise) + '</div><div class="kpi-hint">' + (p.hasBudget ? 'Active monthly cap' : 'No plan saved yet') + '</div></div>' +
+              '<div class="card"><div class="kpi-label">Allocated to Envelopes</div><div class="kpi-value">' + formatINR(p.totalAllocatedPaise) + '</div><div class="kpi-hint">' + p.envelopes.length + ' budget categories</div></div>' +
+              '<div class="card"><div class="kpi-label">Total Spent</div><div class="kpi-value">' + formatINR(p.totalSpentPaise) + '</div><div class="kpi-hint">' + p.expenses.length + ' logged expenses</div></div>' +
+              '<div class="card"><div class="kpi-label">Remaining Balance</div><div class="kpi-value" style="color:' + (p.remainingBalancePaise < 0 ? 'var(--danger)' : 'var(--ok)') + '">' + formatINR(p.remainingBalancePaise) + '</div><div class="kpi-hint">Unspent allowance</div></div>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<div class="card stack">' +
+                '<h2 style="font-size:1.25rem">Quick Actions</h2>' +
+                '<div class="grid-2" style="gap:10px">' +
+                  '<button type="button" class="option-btn js-nav" data-route="plan">Edit Monthly Plan</button>' +
+                  '<button type="button" class="option-btn js-nav" data-route="log">+ Add Expense</button>' +
+                  '<button type="button" class="option-btn js-nav" data-route="progress">View Progress Charts</button>' +
+                  '<button type="button" class="option-btn js-nav" data-route="next">Preview Next Month</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="card stack">' +
+                '<h2 style="font-size:1.25rem">Category Envelopes</h2>' +
+                (p.envelopes.length === 0
+                  ? '<p class="page-subtitle">No envelopes configured for ' + formatMonthLabel(state.month) + '. Open Monthly Plan to create your split.</p>'
+                  : p.envelopes.map(function (env) {
+                      var w = Math.min(100, env.percentUsed);
+                      var barColor = env.status === 'over' ? '#dc2626' : env.status === 'warning' ? '#d97706' : env.color;
+                      return (
+                        '<div>' +
+                          '<div style="display:flex;justify-content:space-between;font-size:0.86rem;font-weight:600;margin-bottom:5px">' +
+                            '<span>' + escapeHtml(env.category) + '</span>' +
+                            '<span class="mono">' + formatINR(env.spentPaise) + ' / ' + formatINR(env.limitPaise) + ' (' + env.percentUsed + '%)</span>' +
+                          '</div>' +
+                          '<div class="progress-track"><div class="progress-fill" style="width:' + w + '%;background:' + barColor + '"></div></div>' +
+                        '</div>'
+                      );
+                    }).join('')
+                ) +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        function renderMonthlyPlan(user) {
+          var allowancePaise = rupeesInputToPaise(state.planAllowanceStr) || 0;
+          var allocatedPaise = state.planEnvelopes.reduce(function (s, env) {
+            return s + Math.max(0, rupeesInputToPaise(env.limitStr) || 0);
+          }, 0);
+          var unallocatedPaise = allowancePaise - allocatedPaise;
+          var isOver = allocatedPaise > allowancePaise;
+          var pct = allowancePaise > 0 ? Math.min(100, Math.round((allocatedPaise * 100) / allowancePaise)) : 0;
+          var activeCats = {};
+          state.planEnvelopes.forEach(function (e) {
+            activeCats[e.category.toLowerCase()] = true;
+          });
+
+          return (
+            '<div class="page-header">' +
+              '<div>' +
+                '<div class="eyebrow">Allowance & Envelopes</div>' +
+                '<h1 class="page-title">Monthly Budget Plan</h1>' +
+                '<p class="page-subtitle">Set your allowance for ' + formatMonthLabel(state.month) + ' and divide it across categories.</p>' +
+              '</div>' +
+              '<div class="row-gap">' +
+                renderMonthPicker('plan-month') +
+                '<button type="button" class="option-btn js-smart-split">Auto Smart Split</button>' +
+              '</div>' +
+            '</div>' +
+            (state.planError ? '<div class="banner danger">' + escapeHtml(state.planError) + '</div>' : '') +
+            '<div class="grid-2">' +
+              '<div class="card stack">' +
+                '<div>' +
+                  '<label class="field-label" for="plan-allowance-input">Monthly Allowance (₹)</label>' +
+                  '<input id="plan-allowance-input" class="input mono" inputmode="decimal" value="' + escapeHtml(state.planAllowanceStr) + '" placeholder="10000" />' +
+                '</div>' +
+                '<div>' +
+                  '<div class="field-label" style="font-size:0.82rem;font-weight:600;margin-bottom:6px">Quick Add Preset Categories</div>' +
+                  '<div class="chip-row">' +
+                    PRESET_CATEGORIES.map(function (cat) {
+                      var sel = activeCats[cat.toLowerCase()];
+                      return '<button type="button" class="chip js-toggle-cat ' + (sel ? 'selected' : '') + '" data-cat="' + escapeHtml(cat) + '">' + (sel ? '✓ ' : '+ ') + escapeHtml(cat) + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+                '<div class="row-gap">' +
+                  '<input id="custom-cat-input" class="input" style="flex:1" placeholder="Custom category (e.g. Mess Extra)" value="' + escapeHtml(state.planCustomCat) + '" />' +
+                  '<button type="button" class="option-btn js-add-custom-cat">Add Category</button>' +
+                '</div>' +
+                '<div class="stack" style="gap:10px">' +
+                  state.planEnvelopes.map(function (env, idx) {
+                    return (
+                      '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--border-subtle);background:var(--bg-surface-alt)">' +
+                        '<span style="width:10px;height:10px;border-radius:50%;background:' + getCategoryColor(env.category) + ';flex-shrink:0"></span>' +
+                        '<span style="flex:1;font-weight:600;font-size:0.9rem">' + escapeHtml(env.category) + '</span>' +
+                        '<input class="input mono js-env-limit" data-idx="' + idx + '" style="width:120px" inputmode="decimal" value="' + escapeHtml(env.limitStr) + '" />' +
+                        '<button type="button" class="option-btn js-remove-env" data-idx="' + idx + '" aria-label="Remove category">✕</button>' +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>' +
+                '<button type="button" class="option-btn primary js-save-plan" style="width:100%" ' + (isOver ? 'disabled' : '') + '>Save Monthly Plan</button>' +
+              '</div>' +
+              '<div class="card stack">' +
+                '<h2 style="font-size:1.25rem">Allocation Check</h2>' +
+                '<div class="banner ' + (isOver ? 'danger' : 'ok') + '" style="margin-bottom:4px">' +
+                  '<span>' + (isOver ? 'Over allowance by ' + formatINR(allocatedPaise - allowancePaise) : 'Remaining unallocated: ' + formatINR(unallocatedPaise)) + '</span>' +
+                  '<span class="mono">' + formatINR(allocatedPaise) + ' / ' + formatINR(allowancePaise) + '</span>' +
+                '</div>' +
+                '<div class="progress-track" style="height:14px"><div class="progress-fill" style="width:' + pct + '%;background:' + (isOver ? '#dc2626' : '#16a34a') + '"></div></div>' +
+                '<div class="stack" style="gap:10px;margin-top:6px">' +
+                  state.planEnvelopes.map(function (env) {
+                    var lim = Math.max(0, rupeesInputToPaise(env.limitStr) || 0);
+                    var share = allowancePaise > 0 ? Math.round((lim * 100) / allowancePaise) : 0;
+                    return (
+                      '<div>' +
+                        '<div style="display:flex;justify-content:space-between;font-size:0.84rem;font-weight:600;margin-bottom:4px">' +
+                          '<span>' + escapeHtml(env.category) + '</span>' +
+                          '<span class="mono">' + formatINR(lim) + ' (' + share + '%)</span>' +
+                        '</div>' +
+                        '<div class="progress-track"><div class="progress-fill" style="width:' + Math.min(100, share) + '%;background:' + getCategoryColor(env.category) + '"></div></div>' +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        function renderLogSpending(user) {
+          var p = getProgress(user.id, state.month);
+          var filtered = p.expenses.slice();
+          if (state.logFilterEnv !== 'all') {
+            filtered = filtered.filter(function (x) {
+              return x.envelopeId === state.logFilterEnv;
+            });
+          }
+          if (state.logSearch.trim()) {
+            var q = state.logSearch.trim().toLowerCase();
+            filtered = filtered.filter(function (x) {
+              return x.note.toLowerCase().indexOf(q) !== -1 || x.category.toLowerCase().indexOf(q) !== -1;
+            });
+          }
+          filtered.sort(function (a, b) {
+            if (state.logSort === 'date-asc') return a.date.localeCompare(b.date);
+            if (state.logSort === 'amount-desc') return b.amountPaise - a.amountPaise;
+            if (state.logSort === 'amount-asc') return a.amountPaise - b.amountPaise;
+            return b.date.localeCompare(a.date);
+          });
+
+          return (
+            '<div class="page-header">' +
+              '<div>' +
+                '<div class="eyebrow">Daily Expense Ledger</div>' +
+                '<h1 class="page-title">Log Spending</h1>' +
+                '<p class="page-subtitle">Record expenses against your ' + formatMonthLabel(state.month) + ' envelopes.</p>' +
+              '</div>' +
+              renderMonthPicker('log-month') +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<div class="card stack">' +
+                '<h2 style="font-size:1.25rem">Add New Expense</h2>' +
+                (p.envelopes.length === 0
+                  ? '<div class="banner warn"><span>Create a Monthly Plan first to add envelopes for ' + formatMonthLabel(state.month) + '.</span><button type="button" class="option-btn js-nav" data-route="plan">Go to Plan</button></div>'
+                  : '<form id="expense-form" class="stack">' +
+                      '<div><label class="field-label" for="exp-env">Envelope Category</label>' +
+                        '<select id="exp-env" class="select">' +
+                          p.envelopes.map(function (e) {
+                            return '<option value="' + e.id + '">' + escapeHtml(e.category) + ' (Left: ' + formatINR(e.remainingPaise) + ')</option>';
+                          }).join('') +
+                        '</select>' +
+                      '</div>' +
+                      '<div class="grid-2" style="gap:12px">' +
+                        '<div><label class="field-label" for="exp-amt">Amount (₹)</label><input id="exp-amt" class="input mono" inputmode="decimal" required placeholder="250" /></div>' +
+                        '<div><label class="field-label" for="exp-date">Date</label><input id="exp-date" type="date" class="input" required value="' + state.month + '-09" /></div>' +
+                      '</div>' +
+                      '<div><label class="field-label" for="exp-note">Note / Description</label><input id="exp-note" class="input" required placeholder="e.g. Mess coupons or stationery" /></div>' +
+                      '<button type="submit" class="option-btn primary" style="width:100%">Log Expense</button>' +
+                    '</form>'
+                ) +
+              '</div>' +
+              '<div class="card stack">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+                  '<h2 style="font-size:1.25rem">Recent Expenses (' + filtered.length + ')</h2>' +
+                '</div>' +
+                '<div class="row-gap">' +
+                  '<input id="log-search" class="input" style="flex:1;min-width:160px" placeholder="Search note or category..." value="' + escapeHtml(state.logSearch) + '" />' +
+                  '<select id="log-filter-env" class="select" style="width:auto">' +
+                    '<option value="all">All Categories</option>' +
+                    p.envelopes.map(function (e) {
+                      return '<option value="' + e.id + '"' + (state.logFilterEnv === e.id ? ' selected' : '') + '>' + escapeHtml(e.category) + '</option>';
+                    }).join('') +
+                  '</select>' +
+                  '<select id="log-sort" class="select" style="width:auto">' +
+                    '<option value="date-desc"' + (state.logSort === 'date-desc' ? ' selected' : '') + '>Newest First</option>' +
+                    '<option value="date-asc"' + (state.logSort === 'date-asc' ? ' selected' : '') + '>Oldest First</option>' +
+                    '<option value="amount-desc"' + (state.logSort === 'amount-desc' ? ' selected' : '') + '>Highest Amount</option>' +
+                    '<option value="amount-asc"' + (state.logSort === 'amount-asc' ? ' selected' : '') + '>Lowest Amount</option>' +
+                  '</select>' +
+                '</div>' +
+                '<div class="table-wrap">' +
+                  (filtered.length === 0
+                    ? '<p class="page-subtitle">No matching expenses recorded for this filter.</p>'
+                    : '<table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th></th></tr></thead><tbody>' +
+                        filtered.map(function (x) {
+                          return (
+                            '<tr>' +
+                              '<td class="mono">' + escapeHtml(x.date) + '</td>' +
+                              '<td><span class="badge">' + escapeHtml(x.category) + '</span></td>' +
+                              '<td>' + escapeHtml(x.note) + '</td>' +
+                              '<td class="mono" style="font-weight:700">' + formatINR(x.amountPaise) + '</td>' +
+                              '<td><button type="button" class="option-btn js-del-exp" data-id="' + x.id + '" style="padding:5px 9px;font-size:0.75rem">Delete</button></td>' +
+                            '</tr>'
+                          );
+                        }).join('') +
+                      '</tbody></table>'
+                  ) +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        function renderProgress(user) {
+          var p = getProgress(user.id, state.month);
+          var alertsHtml = p.alerts.map(function (a) {
+            return '<div class="banner ' + a.severity + '"><span>' + escapeHtml(a.message) + '</span></div>';
+          }).join('');
+
+          return (
+            '<div class="page-header">' +
+              '<div>' +
+                '<div class="eyebrow">Analytics & Alerts</div>' +
+                '<h1 class="page-title">Budget Progress</h1>' +
+                '<p class="page-subtitle">Spending pace across envelopes for ' + formatMonthLabel(state.month) + '</p>' +
+              '</div>' +
+              renderMonthPicker('progress-month') +
+            '</div>' +
+            alertsHtml +
+            '<div class="grid-3" style="margin-bottom:20px">' +
+              '<div class="card"><div class="kpi-label">Total Allowance</div><div class="kpi-value">' + formatINR(p.totalAllowancePaise) + '</div></div>' +
+              '<div class="card"><div class="kpi-label">Total Spent</div><div class="kpi-value">' + formatINR(p.totalSpentPaise) + '</div></div>' +
+              '<div class="card"><div class="kpi-label">Available for Essentials</div><div class="kpi-value">' + formatINR(p.availableForEssentialsPaise) + '</div><div class="kpi-hint">Unallocated safety buffer</div></div>' +
+            '</div>' +
+            '<div class="card stack">' +
+              '<h2 style="font-size:1.25rem">Spent vs Envelope Limit</h2>' +
+              (p.envelopes.length === 0
+                ? '<p class="page-subtitle">No envelopes found for this month.</p>'
+                : p.envelopes.map(function (env) {
+                    var w = Math.min(100, env.percentUsed);
+                    var color = env.status === 'over' ? '#dc2626' : env.status === 'warning' ? '#d97706' : env.color;
+                    return (
+                      '<div style="padding:12px;border-radius:14px;background:var(--bg-surface-alt);border:1px solid var(--border-subtle)">' +
+                        '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">' +
+                          '<strong>' + escapeHtml(env.category) + '</strong>' +
+                          '<span class="mono" style="font-size:0.86rem">' + formatINR(env.spentPaise) + ' spent · ' + formatINR(env.remainingPaise) + ' left · <strong>' + env.percentUsed + '%</strong></span>' +
+                        '</div>' +
+                        '<div class="progress-track" style="height:12px"><div class="progress-fill" style="width:' + w + '%;background:' + color + '"></div></div>' +
+                      '</div>'
+                    );
+                  }).join('')
+              ) +
+            '</div>'
+          );
+        }
+
+        function renderNextMonth(user) {
+          var p = getProgress(user.id, state.month);
+          var nextM = getNextMonth(state.month);
+          var nextBudget = getUserBudget(user.id, nextM);
+          var defaultNext = nextBudget ? nextBudget.budget.allowancePaise : (p.totalAllowancePaise || 1000000);
+          var overrideVal = state.rolloverOverrideStr ? (rupeesInputToPaise(state.rolloverOverrideStr) || 0) : defaultNext;
+          var prevRemaining = p.hasBudget ? Math.max(0, p.remainingBalancePaise) : 0;
+          var totalPlanned = prevRemaining + overrideVal;
+
+          return (
+            '<div class="page-header">' +
+              '<div>' +
+                '<div class="eyebrow">Carry-Forward Calculator</div>' +
+                '<h1 class="page-title">Next Month Rollover</h1>' +
+                '<p class="page-subtitle">Preview how unspent ' + formatMonthLabel(state.month) + ' funds boost ' + formatMonthLabel(nextM) + ' without altering saved budgets.</p>' +
+              '</div>' +
+              renderMonthPicker('next-month') +
+            '</div>' +
+            '<div class="grid-3" style="margin-bottom:20px">' +
+              '<div class="card"><div class="kpi-label">Unspent from ' + formatMonthLabel(state.month) + '</div><div class="kpi-value" style="color:var(--ok)">' + formatINR(prevRemaining) + '</div></div>' +
+              '<div class="card"><div class="kpi-label">Base Allowance for ' + formatMonthLabel(nextM) + '</div><div class="kpi-value">' + formatINR(overrideVal) + '</div></div>' +
+              '<div class="card"><div class="kpi-label">Total Planned Power</div><div class="kpi-value">' + formatINR(totalPlanned) + '</div></div>' +
+            '</div>' +
+            '<div class="card stack">' +
+              '<label class="field-label" for="rollover-input">Test Different ' + formatMonthLabel(nextM) + ' Allowance (₹)</label>' +
+              '<div class="row-gap">' +
+                '<input id="rollover-input" class="input mono" style="max-width:240px" inputmode="decimal" value="' + escapeHtml(state.rolloverOverrideStr || paiseToInput(defaultNext)) + '" />' +
+                '<button type="button" class="option-btn js-reset-rollover">Reset to Default</button>' +
+              '</div>' +
+              '<p class="page-subtitle">Formula: Unspent Remaining (' + formatINR(prevRemaining) + ') + Next Month Allowance (' + formatINR(overrideVal) + ') = <strong>' + formatINR(totalPlanned) + '</strong></p>' +
+            '</div>'
+          );
+        }
+
+        function renderApp() {
+          var app = document.getElementById('app');
+          var user = getActiveUser();
+          if (!user || state.route === 'login') {
+            app.innerHTML = renderLoginScreen();
+            bindEvents();
+            return;
+          }
+
+          var navItems = [
+            { id: 'overview', label: 'Overview', short: 'Home', icon: '🏠' },
+            { id: 'plan', label: 'Monthly Plan', short: 'Plan', icon: '💼' },
+            { id: 'log', label: 'Log Spending', short: 'Log', icon: '🧾' },
+            { id: 'progress', label: 'Budget Progress', short: 'Progress', icon: '📊' },
+            { id: 'next', label: 'Next Month', short: 'Next', icon: '📅' },
+          ];
+          var themeLabel = theme === 'dark' ? 'Bright Mode' : 'Dark Mode';
+          var pageHtml =
+            state.route === 'plan' ? renderMonthlyPlan(user) :
+            state.route === 'log' ? renderLogSpending(user) :
+            state.route === 'progress' ? renderProgress(user) :
+            state.route === 'next' ? renderNextMonth(user) :
+            renderOverview(user);
+
+          app.innerHTML =
+            '<header class="mobile-header">' +
+              '<div class="brand" style="padding:0"><span class="brand-badge">₹</span><span>Student Budget</span></div>' +
+              '<div class="row-gap">' +
+                '<button type="button" class="option-btn js-toggle-theme" style="padding:7px 10px">' + (theme === 'dark' ? '☀️' : '🌙') + '</button>' +
+                '<button type="button" class="option-btn js-download-html" style="padding:7px 10px;font-size:0.78rem">Save HTML</button>' +
+              '</div>' +
+            '</header>' +
+            '<div class="app-shell">' +
+              '<aside class="sidebar">' +
+                '<div class="brand js-nav" data-route="overview"><span class="brand-badge">₹</span><span>Student Budget</span></div>' +
+                '<nav class="nav-list">' +
+                  navItems.map(function (item) {
+                    return '<button type="button" class="option-btn nav-btn js-nav ' + (state.route === item.id ? 'active' : '') + '" data-route="' + item.id + '">' + item.icon + ' ' + item.label + '</button>';
+                  }).join('') +
+                '</nav>' +
+                '<div class="sidebar-footer">' +
+                  '<button type="button" class="option-btn js-toggle-theme" style="width:100%;justify-content:flex-start">' + (theme === 'dark' ? '☀️ ' : '🌙 ') + themeLabel + '</button>' +
+                  '<button type="button" class="option-btn js-download-html" style="width:100%;justify-content:flex-start">⬇ Save HTML File</button>' +
+                  '<div class="user-box">' +
+                    '<div class="user-name">' + escapeHtml(user.name) + '</div>' +
+                    '<div class="user-email">' + escapeHtml(user.email) + '</div>' +
+                    '<div class="user-actions">' +
+                      '<button type="button" class="link-btn js-nav" data-route="login">Switch</button>' +
+                      '<button type="button" class="link-btn js-logout">Sign out</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+              '</aside>' +
+              '<main class="main-area">' + pageHtml + '</main>' +
+            '</div>' +
+            '<nav class="mobile-nav">' +
+              navItems.map(function (item) {
+                return '<button type="button" class="js-nav ' + (state.route === item.id ? 'active' : '') + '" data-route="' + item.id + '"><span>' + item.icon + '</span><span>' + item.short + '</span></button>';
+              }).join('') +
+            '</nav>';
+
+          bindEvents();
+        }
+
+        function bindEvents() {
+          document.querySelectorAll('.js-toggle-theme').forEach(function (el) {
+            el.addEventListener('click', function () {
+              theme = theme === 'dark' ? 'light' : 'dark';
+              applyTheme();
+              renderApp();
+            });
+          });
+
+          document.querySelectorAll('.js-download-html').forEach(function (el) {
+            el.addEventListener('click', downloadOfflineHtml);
+          });
+
+          document.querySelectorAll('.js-nav').forEach(function (el) {
+            el.addEventListener('click', function () {
+              var nextRoute = el.getAttribute('data-route');
+              if (nextRoute === 'plan') syncPlanDraftFromDb();
+              state.route = nextRoute;
+              renderApp();
+              window.scrollTo(0, 0);
+            });
+          });
+
+          document.querySelectorAll('.js-month-select').forEach(function (el) {
+            el.addEventListener('change', function () {
+              state.month = el.value;
+              syncPlanDraftFromDb();
+              renderApp();
+            });
+          });
+
+          document.querySelectorAll('.js-login-tab').forEach(function (el) {
+            el.addEventListener('click', function () {
+              state.loginTab = el.getAttribute('data-tab');
+              state.loginError = '';
+              renderApp();
+            });
+          });
+
+          var demoBtn = document.querySelector('.js-demo-login');
+          if (demoBtn) {
+            demoBtn.addEventListener('click', function () {
+              db.activeUserId = DEMO_USER_ID;
+              saveDb(db);
+              state.route = 'plan';
+              syncPlanDraftFromDb();
+              showToast('Signed in as Demo Hostel Student.');
+              renderApp();
+            });
+          }
+
+          var logoutBtn = document.querySelector('.js-logout');
+          if (logoutBtn) {
+            logoutBtn.addEventListener('click', function () {
+              db.activeUserId = null;
+              saveDb(db);
+              state.route = 'login';
+              showToast('Signed out.');
+              renderApp();
+            });
+          }
+
+          var loginForm = document.getElementById('login-form');
+          if (loginForm) {
+            loginForm.addEventListener('submit', function (ev) {
+              ev.preventDefault();
+              var email = document.getElementById('li-email').value.trim().toLowerCase();
+              var pass = document.getElementById('li-pass').value;
+              var user = db.users.find(function (u) {
+                return u.email === email && (u.password === pass || (email === 'aarav.hostel@university.edu' && pass === 'demo1234'));
+              });
+              if (!user) {
+                state.loginError = 'Invalid email or password (demo password: student123).';
+                renderApp();
+                return;
+              }
+              db.activeUserId = user.id;
+              saveDb(db);
+              state.loginError = '';
+              state.route = 'plan';
+              syncPlanDraftFromDb();
+              showToast('Welcome back, ' + user.name + '!');
+              renderApp();
+            });
+          }
+
+          var signupForm = document.getElementById('signup-form');
+          if (signupForm) {
+            signupForm.addEventListener('submit', function (ev) {
+              ev.preventDefault();
+              var name = document.getElementById('su-name').value.trim();
+              var email = document.getElementById('su-email').value.trim().toLowerCase();
+              var hostel = document.getElementById('su-hostel').value.trim() || 'Campus Residence';
+              var pass = document.getElementById('su-pass').value;
+              if (db.users.some(function (u) { return u.email === email; })) {
+                state.loginError = 'An account with this email already exists.';
+                renderApp();
+                return;
+              }
+              var created = { id: uid(), name: name, email: email, hostel: hostel, password: pass };
+              db.users.push(created);
+              db.activeUserId = created.id;
+              saveDb(db);
+              state.loginError = '';
+              state.route = 'plan';
+              syncPlanDraftFromDb();
+              showToast('Account ready for ' + created.name + '!');
+              renderApp();
+            });
+          }
+
+          // Monthly Plan bindings
+          var allowanceInput = document.getElementById('plan-allowance-input');
+          if (allowanceInput) {
+            allowanceInput.addEventListener('input', function () {
+              state.planAllowanceStr = allowanceInput.value;
+            });
+            allowanceInput.addEventListener('blur', function () {
+              renderApp();
+            });
+          }
+
+          var customCatInput = document.getElementById('custom-cat-input');
+          if (customCatInput) {
+            customCatInput.addEventListener('input', function () {
+              state.planCustomCat = customCatInput.value;
+            });
+          }
+
+          document.querySelectorAll('.js-toggle-cat').forEach(function (el) {
+            el.addEventListener('click', function () {
+              var cat = el.getAttribute('data-cat');
+              var idx = state.planEnvelopes.findIndex(function (e) {
+                return e.category.toLowerCase() === cat.toLowerCase();
+              });
+              if (idx >= 0) state.planEnvelopes.splice(idx, 1);
+              else state.planEnvelopes.push({ id: null, category: cat, limitStr: '1000' });
+              renderApp();
+            });
+          });
+
+          var addCustomBtn = document.querySelector('.js-add-custom-cat');
+          if (addCustomBtn) {
+            addCustomBtn.addEventListener('click', function () {
+              var cat = state.planCustomCat.trim();
+              if (!cat) return;
+              if (!state.planEnvelopes.some(function (e) { return e.category.toLowerCase() === cat.toLowerCase(); })) {
+                state.planEnvelopes.push({ id: null, category: cat, limitStr: '1000' });
+              }
+              state.planCustomCat = '';
+              renderApp();
+            });
+          }
+
+          document.querySelectorAll('.js-env-limit').forEach(function (el) {
+            el.addEventListener('input', function () {
+              var idx = parseInt(el.getAttribute('data-idx'), 10);
+              if (state.planEnvelopes[idx]) state.planEnvelopes[idx].limitStr = el.value;
+            });
+            el.addEventListener('blur', function () {
+              renderApp();
+            });
+          });
+
+          document.querySelectorAll('.js-remove-env').forEach(function (el) {
+            el.addEventListener('click', function () {
+              var idx = parseInt(el.getAttribute('data-idx'), 10);
+              state.planEnvelopes.splice(idx, 1);
+              renderApp();
+            });
+          });
+
+          var smartSplitBtn = document.querySelector('.js-smart-split');
+          if (smartSplitBtn) {
+            smartSplitBtn.addEventListener('click', function () {
+              var total = rupeesInputToPaise(state.planAllowanceStr) || 1000000;
+              var weights = [
+                ['Food', 0.3],
+                ['Education', 0.2],
+                ['Travel', 0.15],
+                ['Shopping', 0.15],
+                ['Entertainment', 0.1],
+                ['Emergency Savings', 0.1],
+              ];
+              var used = 0;
+              state.planEnvelopes = weights.map(function (w, i) {
+                var val = i === weights.length - 1 ? total - used : Math.round((total * w[1]) / 100) * 100;
+                used += val;
+                return { id: null, category: w[0], limitStr: paiseToInput(val) };
+              });
+              showToast('Applied smart student envelope split.');
+              renderApp();
+            });
+          }
+
+          var savePlanBtn = document.querySelector('.js-save-plan');
+          if (savePlanBtn) {
+            savePlanBtn.addEventListener('click', function () {
+              var user = getActiveUser();
+              var allowancePaise = rupeesInputToPaise(state.planAllowanceStr);
+              if (!allowancePaise || allowancePaise <= 0) {
+                state.planError = 'Enter a valid monthly allowance above ₹0.';
+                renderApp();
+                return;
+              }
+              if (state.planEnvelopes.length === 0) {
+                state.planError = 'Add at least one budget category.';
+                renderApp();
+                return;
+              }
+              var parsedEnvs = [];
+              var totalAlloc = 0;
+              for (var i = 0; i < state.planEnvelopes.length; i++) {
+                var lim = rupeesInputToPaise(state.planEnvelopes[i].limitStr);
+                if (!lim || lim <= 0) {
+                  state.planError = 'Every category needs a valid positive amount.';
+                  renderApp();
+                  return;
+                }
+                totalAlloc += lim;
+                parsedEnvs.push({ id: state.planEnvelopes[i].id, category: state.planEnvelopes[i].category, limitPaise: lim });
+              }
+              if (totalAlloc > allowancePaise) {
+                state.planError = 'Total allocated (' + formatINR(totalAlloc) + ') exceeds monthly allowance (' + formatINR(allowancePaise) + ').';
+                renderApp();
+                return;
+              }
+
+              var budget = db.budgets.find(function (b) { return b.userId === user.id && b.month === state.month; });
+              if (budget) {
+                budget.allowancePaise = allowancePaise;
+              } else {
+                budget = { id: uid(), userId: user.id, month: state.month, allowancePaise: allowancePaise };
+                db.budgets.push(budget);
+              }
+              var existingEnvs = db.envelopes.filter(function (e) { return e.budgetId === budget.id; });
+              var nextBudgetEnvs = parsedEnvs.map(function (pe) {
+                var match = existingEnvs.find(function (e) {
+                  return (pe.id && e.id === pe.id) || e.category.toLowerCase() === pe.category.toLowerCase();
+                });
+                return { id: match ? match.id : uid(), budgetId: budget.id, category: pe.category, limitPaise: pe.limitPaise };
+              });
+              var keptIds = {};
+              nextBudgetEnvs.forEach(function (e) { keptIds[e.id] = true; });
+              var removedIds = {};
+              existingEnvs.forEach(function (e) { if (!keptIds[e.id]) removedIds[e.id] = true; });
+
+              db.envelopes = db.envelopes.filter(function (e) { return e.budgetId !== budget.id; }).concat(nextBudgetEnvs);
+              db.expenses = db.expenses.filter(function (ex) { return !removedIds[ex.envelopeId]; });
+              saveDb(db);
+              syncPlanDraftFromDb();
+              showToast('Monthly plan saved for ' + formatMonthLabel(state.month) + '!');
+              renderApp();
+            });
+          }
+
+          // Log Spending bindings
+          var expForm = document.getElementById('expense-form');
+          if (expForm) {
+            expForm.addEventListener('submit', function (ev) {
+              ev.preventDefault();
+              var envId = document.getElementById('exp-env').value;
+              var amtPaise = rupeesInputToPaise(document.getElementById('exp-amt').value);
+              var dateVal = document.getElementById('exp-date').value;
+              var noteVal = document.getElementById('exp-note').value.trim();
+              if (!amtPaise || amtPaise <= 0 || !dateVal || !noteVal) {
+                showToast('Please enter a valid amount, date, and note.');
+                return;
+              }
+              var env = db.envelopes.find(function (e) { return e.id === envId; });
+              var spentBefore = db.expenses
+                .filter(function (x) { return x.envelopeId === envId; })
+                .reduce(function (s, x) { return s + x.amountPaise; }, 0);
+              var over = env && spentBefore + amtPaise > env.limitPaise;
+              db.expenses.unshift({ id: uid(), envelopeId: envId, amountPaise: amtPaise, date: dateVal, note: noteVal });
+              saveDb(db);
+              showToast(over ? 'Logged! Note: ' + env.category + ' is now over budget.' : 'Expense logged (' + formatINR(amtPaise) + ').');
+              renderApp();
+            });
+          }
+
+          var logSearch = document.getElementById('log-search');
+          if (logSearch) {
+            logSearch.addEventListener('input', function () {
+              state.logSearch = logSearch.value;
+              renderApp();
+              var again = document.getElementById('log-search');
+              if (again) {
+                again.focus();
+                again.setSelectionRange(again.value.length, again.value.length);
+              }
+            });
+          }
+
+          var logFilterEnv = document.getElementById('log-filter-env');
+          if (logFilterEnv) {
+            logFilterEnv.addEventListener('change', function () {
+              state.logFilterEnv = logFilterEnv.value;
+              renderApp();
+            });
+          }
+
+          var logSort = document.getElementById('log-sort');
+          if (logSort) {
+            logSort.addEventListener('change', function () {
+              state.logSort = logSort.value;
+              renderApp();
+            });
+          }
+
+          document.querySelectorAll('.js-del-exp').forEach(function (el) {
+            el.addEventListener('click', function () {
+              var id = el.getAttribute('data-id');
+              db.expenses = db.expenses.filter(function (x) { return x.id !== id; });
+              saveDb(db);
+              showToast('Expense deleted.');
+              renderApp();
+            });
+          });
+
+          // Rollover bindings
+          var rollInput = document.getElementById('rollover-input');
+          if (rollInput) {
+            rollInput.addEventListener('input', function () {
+              state.rolloverOverrideStr = rollInput.value;
+            });
+            rollInput.addEventListener('blur', function () {
+              renderApp();
+            });
+          }
+
+          var resetRollBtn = document.querySelector('.js-reset-rollover');
+          if (resetRollBtn) {
+            resetRollBtn.addEventListener('click', function () {
+              state.rolloverOverrideStr = '';
+              renderApp();
+            });
+          }
+        }
+
+        renderApp();
+      })();
+    </script>
+  </body>
+</html>

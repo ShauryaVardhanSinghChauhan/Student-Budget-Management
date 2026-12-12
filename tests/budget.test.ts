@@ -304,7 +304,7 @@ describe('Student Budget Manager Backend', () => {
     expect(['api', 'mock']).toContain(res.body.data.source);
     expect(res.body.data.totalSuggestedPaise).toBeLessThanOrEqual(1000000);
     expect(res.body.data.envelopes.length).toBeGreaterThanOrEqual(5);
-  });
+  }, 15000);
 
   it('9. Google auth endpoint rejects missing/forged ID tokens and upsertOAuthUser isolates Google accounts', async () => {
     const { app, store } = setupIsolatedEnv();
@@ -335,5 +335,37 @@ describe('Student Budget Manager Backend', () => {
     });
     expect(googleUser2.id).toBe(googleUser1.id);
     expect(store.getBudget(googleUser1.id, '2026-12')).toBeNull();
+  });
+
+  it('10. /api/auth/me, /api/demo/reset, and unknown /api/* routes return consistent JSON responses', async () => {
+    const { app } = setupIsolatedEnv();
+    const { token, userId } = await signupAndGetToken(app, 'Student Reset', 'reset@uni.edu');
+
+    const meUnauth = await request(app).get('/api/auth/me');
+    expect(meUnauth.status).toBe(401);
+
+    const meAuth = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+    expect(meAuth.status).toBe(200);
+    expect(meAuth.body.data.id).toBe(userId);
+
+    const resetRes = await request(app)
+      .post('/api/demo/reset')
+      .set('Authorization', `Bearer ${token}`);
+    expect(resetRes.status).toBe(200);
+    expect(resetRes.body.data).toBe(true);
+
+    const progRes = await request(app)
+      .get('/api/progress?month=2026-12')
+      .set('Authorization', `Bearer ${token}`);
+    expect(progRes.status).toBe(200);
+    expect(progRes.body.data.hasBudget).toBe(true);
+    expect(progRes.body.data.envelopes.length).toBeGreaterThanOrEqual(5);
+
+    const notFoundRes = await request(app).get('/api/nonexistent-route');
+    expect(notFoundRes.status).toBe(404);
+    expect(notFoundRes.body.data).toBeNull();
+    expect(notFoundRes.body.error).toBe('API endpoint not found.');
   });
 });

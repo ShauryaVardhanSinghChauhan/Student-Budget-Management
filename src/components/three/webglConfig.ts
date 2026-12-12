@@ -1,6 +1,39 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+
+let consoleFilterInstalled = false;
+
+/**
+ * Installs a narrow Three.js console handler so upstream @react-three/fiber v9's
+ * internal `new THREE.Clock()` deprecation warning does not spam the console,
+ * while all app scene timing uses `THREE.Timer` via `useSceneTimer()`.
+ */
+function installThreeConsoleFilter(): void {
+  if (consoleFilterInstalled || typeof window === 'undefined') return;
+  consoleFilterInstalled = true;
+  if (typeof THREE.setConsoleFunction !== 'function') return;
+
+  const previousHandler =
+    typeof THREE.getConsoleFunction === 'function' ? THREE.getConsoleFunction() : null;
+
+  THREE.setConsoleFunction((type, message, ...params) => {
+    if (
+      type === 'warn' &&
+      typeof message === 'string' &&
+      message.includes('THREE.Clock: This module has been deprecated')
+    ) {
+      return;
+    }
+    if (previousHandler) {
+      previousHandler(type, message, ...params);
+    } else {
+      console[type](message, ...params);
+    }
+  });
+}
+
+installThreeConsoleFilter();
 
 export interface WebGLProbeResult {
   supported: boolean;
@@ -143,12 +176,13 @@ export function createSafeRenderer(
     powerPreference: isSoftware ? 'default' : 'high-performance',
   });
 
+  installThreeConsoleFilter();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = !isSoftware;
   if (!isSoftware) {
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
   }
 
   // Prevent R3F unmount from calling WEBGL_lose_context.loseContext(),
@@ -204,4 +238,29 @@ export function SoftwareFramePacer({
   }, [invalidate, isSoftware, paused]);
 
   return null;
+}
+
+/**
+ * Replacement for deprecated THREE.Clock using THREE.Timer with automatic
+ * Page Visibility handling and cleanup.
+ */
+export function useSceneTimer(paused = false): THREE.Timer {
+  const timer = useMemo(() => new THREE.Timer(), []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      timer.connect(document);
+    }
+    return () => {
+      timer.dispose();
+    };
+  }, [timer]);
+
+  useEffect(() => {
+    if (!paused) {
+      timer.reset();
+    }
+  }, [paused, timer]);
+
+  return timer;
 }

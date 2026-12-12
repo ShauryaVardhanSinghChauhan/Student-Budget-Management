@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { StudioLighting } from './StudioLighting';
 import { RupeeFigure3D } from './RupeeFigure3D';
 import { formatINR } from '../../lib/money';
-import { SoftwareFramePacer, createSafeRenderer } from './webglConfig';
+import { SoftwareFramePacer, createSafeRenderer, useSceneTimer } from './webglConfig';
 
 export interface StackEnvelopeItem {
   id: string;
@@ -114,14 +114,16 @@ function EnvelopeStackSceneGroup({
 }) {
   const stackRef = useRef<THREE.Group>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const timer = useSceneTimer(paused);
 
   const maxLimit = envelopes.reduce((m, e) => Math.max(m, e.limitPaise), 100000);
   const referenceMax = Math.max(maxLimit, Math.trunc(allowancePaise * 0.45), 100000);
 
   useFrame((state, delta) => {
     if (paused || !stackRef.current) return;
+    timer.update();
     const dt = Math.min(delta, 0.1);
-    const t = state.clock.getElapsedTime();
+    const t = timer.getElapsed();
     if (isRejected) {
       // Shake horizontally when rejected
       stackRef.current.position.x = Math.sin(t * 32) * 0.09;
@@ -208,7 +210,7 @@ export default function EnvelopeStackCanvas({
 
   return (
     <Canvas
-      shadows={!isSoftware}
+      shadows={!isSoftware ? 'percentage' : false}
       dpr={dpr}
       frameloop={paused || isSoftware ? 'demand' : 'always'}
       camera={{ position: [0, 1.3, camDistance], fov: 40 }}

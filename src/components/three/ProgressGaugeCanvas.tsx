@@ -4,7 +4,7 @@ import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { StudioLighting } from './StudioLighting';
 import { RupeeFigure3D } from './RupeeFigure3D';
-import { SoftwareFramePacer, createSafeRenderer } from './webglConfig';
+import { SoftwareFramePacer, createSafeRenderer, useSceneTimer } from './webglConfig';
 
 function GaugeModel({
   spentRatio,
@@ -15,6 +15,7 @@ function GaugeModel({
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const animatedRatio = useRef(0);
+  const timer = useSceneTimer(paused);
 
   const clampedTarget = Math.max(0.02, Math.min(1, spentRatio));
   const spentColor =
@@ -48,8 +49,9 @@ function GaugeModel({
   useFrame((state, delta) => {
     if (!groupRef.current) return;
     if (!paused) {
+      timer.update();
       const dt = Math.min(delta, 0.1);
-      const t = state.clock.getElapsedTime();
+      const t = timer.getElapsed();
       animatedRatio.current = THREE.MathUtils.damp(animatedRatio.current, clampedTarget, 6, dt);
       groupRef.current.rotation.y = THREE.MathUtils.damp(
         groupRef.current.rotation.y,
@@ -123,7 +125,7 @@ export default function ProgressGaugeCanvas({
 }) {
   return (
     <Canvas
-      shadows={!isSoftware}
+      shadows={!isSoftware ? 'percentage' : false}
       dpr={dpr}
       frameloop={paused || isSoftware ? 'demand' : 'always'}
       camera={{ position: [0, 0.8, 3.6], fov: 40 }}

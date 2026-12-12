@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { SuggestedEnvelope, SuggestedSplitData } from '../src/types/budget.ts';
 import { saveBudgetSchema } from '../src/lib/validation.ts';
 
@@ -56,7 +56,7 @@ export class GeminiSplitProvider implements SplitSuggestionProvider {
 
   private async callOnce(allowancePaise: number, month: string): Promise<SuggestedEnvelope[]> {
     const allowanceRupees = Math.trunc(allowancePaise / 100);
-    const timeoutMs = 12000;
+    const timeoutMs = 7000;
 
     const apiPromise = this.ai.models.generateContent({
       model: 'gemini-4-hydrogen',
@@ -64,6 +64,9 @@ export class GeminiSplitProvider implements SplitSuggestionProvider {
 Return 5 to 6 student spending envelopes (such as Food, Travel, Education, Shopping, Entertainment, Emergency Savings).
 Keep the sum of all limitPaise strictly less than or equal to ${allowancePaise} (ideally leaving 5-15% unallocated for hostel essentials). Every limitPaise must be a positive integer.`,
       config: {
+        thinkingConfig: {
+          thinkingLevel: ThinkingLevel.LOW,
+        },
         systemInstruction:
           'You are a student budgeting assistant. Output strictly valid JSON matching the schema, using integer paise.',
         responseMimeType: 'application/json',

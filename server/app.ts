@@ -313,5 +313,35 @@ export function createApiApp(store: BudgetStore = defaultStore) {
     res.json({ data: true, error: null });
   });
 
+  // Return JSON 404 for unknown API endpoints instead of falling through to SPA index.html
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ data: null, error: 'API endpoint not found.' });
+  });
+
+  // Structured JSON error handler (handles malformed JSON bodies and unexpected errors)
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction,
+    ) => {
+      if (
+        typeof err === 'object' &&
+        err !== null &&
+        'type' in err &&
+        (err as { type?: string }).type === 'entity.parse.failed'
+      ) {
+        res.status(400).json({ data: null, error: 'Invalid JSON request body.' });
+        return;
+      }
+      const status = err instanceof StoreError ? err.statusCode : 500;
+      res.status(status).json({
+        data: null,
+        error: err instanceof Error ? err.message : 'Internal server error.',
+      });
+    },
+  );
+
   return app;
 }

@@ -5,11 +5,12 @@ import * as THREE from 'three';
 import { StudioLighting } from './StudioLighting';
 import { RupeeCoinMesh } from './RupeeCoinMesh';
 import { RupeeFigure3D, RupeeStackTower } from './RupeeFigure3D';
-import { SoftwareFramePacer, createSafeRenderer } from './webglConfig';
+import { SoftwareFramePacer, createSafeRenderer, useSceneTimer } from './webglConfig';
 
 function PiggyBankModel({ paused }: { paused: boolean }) {
   const groupRef = useRef<THREE.Group>(null);
   const coinsRef = useRef<THREE.Group>(null);
+  const timer = useSceneTimer(paused);
 
   // Curly tail curve
   const tailGeo = useMemo(() => {
@@ -38,8 +39,9 @@ function PiggyBankModel({ paused }: { paused: boolean }) {
 
   useFrame((state, delta) => {
     if (paused) return;
+    timer.update();
     const dt = Math.min(delta, 0.1);
-    const t = state.clock.getElapsedTime();
+    const t = timer.getElapsed();
     if (groupRef.current) {
       // Gentle idle rotation + subtle mouse reaction
       const targetRotY = -0.35 + t * 0.25 + state.pointer.x * 0.35;
@@ -204,7 +206,7 @@ export default function HeroPiggyCanvas({
 }) {
   return (
     <Canvas
-      shadows={!isSoftware}
+      shadows={!isSoftware ? 'percentage' : false}
       dpr={dpr}
       frameloop={paused || isSoftware ? 'demand' : 'always'}
       camera={{ position: [0, 1.25, 4.4], fov: 40 }}

@@ -297,7 +297,55 @@ export class BudgetStore {
         ...seeded.rollover_previews,
       ];
       this.flush();
+      return;
     }
+
+    // Remove only this user's existing data and clone fresh sample budgets/envelopes/expenses with unique IDs
+    const existingBudgetIds = new Set(
+      this.data.budgets.filter((b) => b.user_id === userId).map((b) => b.id),
+    );
+    const existingEnvelopeIds = new Set(
+      this.data.envelopes.filter((e) => existingBudgetIds.has(e.budget_id)).map((e) => e.id),
+    );
+
+    this.data.budgets = this.data.budgets.filter((b) => b.user_id !== userId);
+    this.data.envelopes = this.data.envelopes.filter((e) => !existingBudgetIds.has(e.budget_id));
+    this.data.expenses = this.data.expenses.filter((ex) => !existingEnvelopeIds.has(ex.envelope_id));
+    this.data.rollover_previews = this.data.rollover_previews.filter(
+      (r) => !existingBudgetIds.has(r.budget_id),
+    );
+
+    const budgetIdMap = new Map<string, string>();
+    const envIdMap = new Map<string, string>();
+
+    const userBudgets = seeded.budgets.map((b) => {
+      const nextId = crypto.randomUUID();
+      budgetIdMap.set(b.id, nextId);
+      return { ...b, id: nextId, user_id: userId };
+    });
+
+    const userEnvelopes = seeded.envelopes.map((e) => {
+      const nextId = crypto.randomUUID();
+      envIdMap.set(e.id, nextId);
+      return { ...e, id: nextId, budget_id: budgetIdMap.get(e.budget_id)! };
+    });
+
+    const userExpenses = seeded.expenses.map((ex) => ({
+      ...ex,
+      id: crypto.randomUUID(),
+      envelope_id: envIdMap.get(ex.envelope_id)!,
+    }));
+
+    const userRollovers = seeded.rollover_previews.map((r) => ({
+      ...r,
+      budget_id: budgetIdMap.get(r.budget_id)!,
+    }));
+
+    this.data.budgets.push(...userBudgets);
+    this.data.envelopes.push(...userEnvelopes);
+    this.data.expenses.push(...userExpenses);
+    this.data.rollover_previews.push(...userRollovers);
+    this.flush();
   }
 
   // --- Budgets & Envelopes (Atomic Transaction + Trigger Guard) ---
